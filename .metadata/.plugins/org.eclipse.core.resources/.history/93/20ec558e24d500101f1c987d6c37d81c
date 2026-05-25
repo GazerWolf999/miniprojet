@@ -1,0 +1,41 @@
+package modeler;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+
+public class AbsenceDAO {
+
+    // Ajouter une absence dans la table
+    public boolean addAbsence(int idEtudiant, String classe, String matiere, String date, String heure, boolean absent) {
+        // Convertir la date du format dd/MM/yyyy vers yyyy-MM-dd
+        String[] d = date.split("/");
+        if (d.length != 3) return false;
+        String dateSQL = d[2] + "-" + d[1] + "-" + d[0]; // yyyy-MM-dd
+
+        // Ajouter : heure en format HH:mm:ss si besoin
+        String heureSQL = heure;
+        if (heure.length() == 5) {
+            heureSQL += ":00"; // rajoute les secondes
+        }
+
+        String sql = "INSERT INTO absence (id_etudiant, classe, matiere, date_absence, heure_absence, absent) " +
+                     "VALUES (?, ?, ?, ?, ?, ?)";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setInt(1, idEtudiant);
+            ps.setString(2, classe);
+            ps.setString(3, matiere);
+            ps.setString(4, dateSQL);
+            ps.setString(5, heureSQL);
+            ps.setBoolean(6, absent);
+
+            return ps.executeUpdate() > 0;
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        return false;
+    }
+}

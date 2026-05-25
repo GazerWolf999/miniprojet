@@ -1,0 +1,135 @@
+package controller;
+
+import miniprojet.AbsenceView;
+import modeler.Matiere;
+import modeler.MatiereDAO;
+import modeler.Student;
+import modeler.StudentDAO;
+import modeler.AbsenceDAO;
+
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+import java.util.List;
+
+public class AbsenceController {
+
+    private AbsenceView view;
+    private MatiereDAO matiereDAO;
+    private StudentDAO studentDAO;
+    private AbsenceDAO absenceDAO;
+
+    public AbsenceController(AbsenceView view) {
+        this.view = view;
+        this.matiereDAO = new MatiereDAO();
+        this.studentDAO = new StudentDAO();
+        this.absenceDAO = new AbsenceDAO(); // ⭐ NEW
+
+        loadClasses();
+        refreshMatieres();
+        addListeners();
+    }
+
+    // ⭐ Charger classes depuis BD
+    private void loadClasses() {
+        view.comboClasse.removeAllItems();
+
+        List<String> classes = studentDAO.getAllClasses();
+        for (String c : classes) {
+            view.comboClasse.addItem(c);
+        }
+
+        if (view.comboClasse.getItemCount() > 0) {
+            view.comboClasse.setSelectedIndex(0);
+            loadEtudiants((String) view.comboClasse.getSelectedItem());
+        }
+    }
+
+    // Charger matières
+    public void refreshMatieres() {
+        view.comboMatiere.removeAllItems();
+        List<Matiere> matieres = matiereDAO.getAllMatieres();
+        for (Matiere m : matieres) {
+            view.comboMatiere.addItem(m.getNom());
+        }
+    }
+
+    // ⭐ Charger les étudiants d'une classe depuis BD
+    private void loadEtudiants(String classe) {
+
+        List<Student> students = studentDAO.getStudentsByClasse(classe);
+
+        DefaultTableModel model = new DefaultTableModel(
+                new Object[]{"Étudiant", "Absent"}, 0
+        ) {
+            @Override
+            public Class<?> getColumnClass(int columnIndex) {
+                return (columnIndex == 1) ? Boolean.class : String.class;
+            }
+        };
+
+        for (Student s : students) {
+            model.addRow(new Object[]{s.getNom() + " " + s.getPrenom(), false});
+        }
+
+        view.table.setModel(model);
+    }
+
+    private void addListeners() {
+
+        view.comboClasse.addActionListener(e -> {
+            String classe = (String) view.comboClasse.getSelectedItem();
+            if (classe != null) loadEtudiants(classe);
+        });
+
+        view.btnEnregistrer.addActionListener(e -> saveAbsences());
+    }
+
+    // ⭐⭐⭐ MÉTHODE QUI ENREGISTRE LES ABSENCES DANS LA BASE ⭐⭐⭐
+    private void saveAbsences() {
+        DefaultTableModel model = (DefaultTableModel) view.table.getModel();
+
+        String classe = (String) view.comboClasse.getSelectedItem();
+        String matiere = (String) view.comboMatiere.getSelectedItem();
+        String date = view.txtDate.getText();
+        String heure = view.txtHeure.getText();
+
+        int count = 0;
+
+        for (int i = 0; i < model.getRowCount(); i++) {
+
+            String nomComplet = (String) model.getValueAt(i, 0);
+            boolean absent = (boolean) model.getValueAt(i, 1);
+
+            if (!absent) continue;
+
+            // 🔍 EXTRAIRE NOM + PRENOM
+            String[] parts = nomComplet.split(" ");
+            String nom = parts[0];
+            String prenom = parts[1];
+
+            // 🔵 Récupérer l’ID de l’étudiant
+            Student s = studentDAO.getStudentByNomPrenom(nom, prenom);
+
+            if (s != null) {
+                // 🔵 Enregistrer l’absence
+                absenceDAO.addAbsence(
+                        s.getId(),
+                        classe,
+                        matiere,
+                        date,
+                        heure,
+                        true
+                );
+                count++;
+            }
+        }
+
+        JOptionPane.showMessageDialog(view,
+                count + " absence(s) enregistrée(s) !");
+    }
+
+    public static void main(String[] args) {
+        AbsenceView view = new AbsenceView();
+        new AbsenceController(view);
+    }
+}

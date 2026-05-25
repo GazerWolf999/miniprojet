@@ -1,0 +1,96 @@
+package controller;
+
+import miniprojet.AbsenceView;
+
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+import javax.swing.table.TableModel;
+
+public class AbsenceController {
+
+    private AbsenceView view;
+
+    public AbsenceController(AbsenceView view) {
+        this.view = view;
+        initController();
+    }
+
+    private void initController() {
+        // Bouton enregistrer
+        view.btnEnregistrer.addActionListener(e -> enregistrerAbsences());
+
+        // Changement de classe
+        view.comboClasse.addActionListener(e -> updateEtudiants());
+    }
+
+    private void enregistrerAbsences() {
+        TableModel model = view.table.getModel();
+        StringBuilder absents = new StringBuilder("Liste des absents :\n");
+
+        for (int i = 0; i < model.getRowCount(); i++) {
+            boolean isAbsent = (boolean) model.getValueAt(i, 1);
+            if (isAbsent) {
+                absents.append("- ").append(model.getValueAt(i, 0)).append("\n");
+            }
+        }
+
+        JOptionPane.showMessageDialog(view, absents.toString());
+    }
+
+    private void updateEtudiants() {
+
+        String classe = (String) view.comboClasse.getSelectedItem();
+
+        Object[][] etudiants;
+
+        switch (classe) {
+            case "3A":
+                etudiants = new Object[][]{
+                        {"Ahmed Ben Salah", false},
+                        {"Mariem Trabelsi", false},
+                        {"Youssef Kacem", false},
+                        {"Leila Mansour", false}
+                };
+                break;
+
+            case "3B":
+                etudiants = new Object[][]{
+                        {"Sami Gharbi", false},
+                        {"Nour Karray", false},
+                        {"Omar Ben Yedder", false},
+                        {"Donia Ben Rejeb", false}
+                };
+                break;
+
+            case "2C":
+                etudiants = new Object[][]{
+                        {"Rania Meddeb", false},
+                        {"Mehdi Souissi", false},
+                        {"Khalil Jlassi", false},
+                        {"Ons Ben Mabrouk", false}
+                };
+                break;
+
+            default:
+                etudiants = new Object[][]{};
+        }
+
+        // 🔥 Nouveau modèle pour conserver la colonne Boolean
+        DefaultTableModel newModel = new DefaultTableModel(etudiants, new String[]{"Étudiant", "Absent"}) {
+            @Override
+            public Class<?> getColumnClass(int columnIndex) {
+                return (columnIndex == 1) ? Boolean.class : String.class;
+            }
+        };
+
+        view.table.setModel(newModel);
+    }
+
+    // ---------------------------------------
+    //               MAIN
+    // ---------------------------------------
+    public static void main(String[] args) {
+        AbsenceView view = new AbsenceView();
+        new AbsenceController(view);
+    }
+}

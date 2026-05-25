@@ -1,0 +1,125 @@
+package controller;
+
+import miniprojet.gestionetudiant;
+import modeler.Student;
+import modeler.StudentDAO;
+
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+
+public class StudentController {
+
+    private gestionetudiant view;
+    private DefaultTableModel tableModel;
+    private StudentDAO dao;
+
+    // ⚡ Référence globale pour notifier AbsenceController
+    public static AbsenceController absenceController;
+
+    public StudentController(gestionetudiant view) {
+        this.view = view;
+        this.dao = new StudentDAO();
+
+        tableModel = new DefaultTableModel(new Object[]{"ID", "Nom", "Prénom", "Classe"}, 0);
+        view.table.setModel(tableModel);
+
+        // Ajouter étudiant
+        view.btnAjouter.addActionListener(e -> {
+            try {
+                int id = Integer.parseInt(view.txtId.getText());
+                String nom = view.txtNom.getText();
+                String prenom = view.txtPrenom.getText();
+                String classe = view.txtClasse.getText();
+
+                Student s = new Student(id, nom, prenom, classe);
+
+                if (dao.insert(s)) {
+                    tableModel.addRow(new Object[]{id, nom, prenom, classe});
+                    JOptionPane.showMessageDialog(view, "Étudiant ajouté dans la base !");
+
+                    // ⚡ Rafraîchir liste étudiants dans AbsenceView si l'AbsenceController est instancié
+                    if (absenceController != null) {
+                        absenceController.loadEtudiants(classe);
+                    }
+                } else {
+                    JOptionPane.showMessageDialog(view, "Erreur lors de l'ajout !");
+                }
+            } catch (NumberFormatException ex) {
+                JOptionPane.showMessageDialog(view, "ID invalide !");
+            }
+        });
+
+        // Supprimer étudiant
+        view.btnSupprimer.addActionListener(e -> {
+            int row = view.table.getSelectedRow();
+            if (row > -1) {
+                int id = Integer.parseInt(tableModel.getValueAt(row, 0).toString());
+
+                if (dao.delete(id)) {
+                    String classe = tableModel.getValueAt(row, 3).toString();
+                    tableModel.removeRow(row);
+                    JOptionPane.showMessageDialog(view, "Étudiant supprimé !");
+
+                    if (absenceController != null) {
+                        absenceController.loadEtudiants(classe);
+                    }
+                } else {
+                    JOptionPane.showMessageDialog(view, "Erreur lors de la suppression !");
+                }
+            } else {
+                JOptionPane.showMessageDialog(view, "Sélectionnez une ligne !");
+            }
+        });
+
+        // Modifier étudiant
+        view.btnModifier.addActionListener(e -> {
+            int row = view.table.getSelectedRow();
+            if (row >= 0) {
+                try {
+                    int id = Integer.parseInt(view.txtId.getText());
+                    String nom = view.txtNom.getText();
+                    String prenom = view.txtPrenom.getText();
+                    String classe = view.txtClasse.getText();
+
+                    Student s = new Student(id, nom, prenom, classe);
+
+                    if (dao.update(s)) {
+                        tableModel.setValueAt(nom, row, 1);
+                        tableModel.setValueAt(prenom, row, 2);
+                        tableModel.setValueAt(classe, row, 3);
+                        JOptionPane.showMessageDialog(view, "Étudiant modifié !");
+
+                        if (absenceController != null) {
+                            absenceController.loadEtudiants(classe);
+                        }
+                    } else {
+                        JOptionPane.showMessageDialog(view, "Erreur lors de la modification !");
+                    }
+                } catch (NumberFormatException ex) {
+                    JOptionPane.showMessageDialog(view, "ID invalide !");
+                }
+            } else {
+                JOptionPane.showMessageDialog(view, "Sélectionnez une ligne !");
+            }
+        });
+
+        // Rechercher étudiant
+        view.btnRechercher.addActionListener(e -> {
+            try {
+                int id = Integer.parseInt(view.txtId.getText());
+                Student s = dao.findById(id);
+
+                if (s != null) {
+                    view.txtNom.setText(s.getNom());
+                    view.txtPrenom.setText(s.getPrenom());
+                    view.txtClasse.setText(s.getClasse());
+                    JOptionPane.showMessageDialog(view, "Étudiant trouvé !");
+                } else {
+                    JOptionPane.showMessageDialog(view, "Étudiant introuvable !");
+                }
+            } catch (NumberFormatException ex) {
+                JOptionPane.showMessageDialog(view, "ID invalide !");
+            }
+        });
+    }
+}

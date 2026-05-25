@@ -1,0 +1,76 @@
+package controller;
+
+import miniprojet.AbsenceView;
+import miniprojet.DataStore;
+
+import javax.swing.table.DefaultTableModel;
+
+public class AbsenceController {
+
+    public static AbsenceController currentInstance; // instance unique
+    private AbsenceView view;
+
+    public AbsenceController(AbsenceView view) {
+        this.view = view;
+        currentInstance = this; // permet d’y accéder depuis MatiereController ou StudentController
+        initController();
+        loadCombos();
+    }
+
+    private void initController() {
+        view.btnEnregistrer.addActionListener(e -> enregistrerAbsences());
+
+        view.comboClasse.addActionListener(e -> updateEtudiants());
+    }
+
+    public void loadCombos() {
+        // --- Matières ---
+        view.comboMatiere.removeAllItems();
+        view.comboMatiere.addItem("Choisir une matière");
+        for (String m : DataStore.matieres) {
+            view.comboMatiere.addItem(m);
+        }
+
+        // --- Classes ---
+        view.comboClasse.removeAllItems();
+        view.comboClasse.addItem("Choisir une classe");
+        for (DataStore.StudentData s : DataStore.etudiants) {
+            if (!view.comboClasseContains(s.classe))
+                view.comboClasse.addItem(s.classe);
+        }
+
+        updateEtudiants(); // Mettre à jour les étudiants si une classe est déjà sélectionnée
+    }
+
+    private boolean comboClasseContains(String classe) {
+        for (int i = 0; i < view.comboClasse.getItemCount(); i++) {
+            if (view.comboClasse.getItemAt(i).equals(classe)) return true;
+        }
+        return false;
+    }
+
+    private void updateEtudiants() {
+        String classe = (String) view.comboClasse.getSelectedItem();
+        DefaultTableModel model = (DefaultTableModel) view.table.getModel();
+        model.setRowCount(0);
+
+        if (classe == null || classe.equals("Choisir une classe")) return;
+
+        for (DataStore.StudentData s : DataStore.etudiants) {
+            if (s.classe.equals(classe)) {
+                model.addRow(new Object[]{s.nom, false});
+            }
+        }
+    }
+
+    private void enregistrerAbsences() {
+        DefaultTableModel model = (DefaultTableModel) view.table.getModel();
+        StringBuilder absents = new StringBuilder("Liste des absents :\n");
+        for (int i = 0; i < model.getRowCount(); i++) {
+            if ((boolean) model.getValueAt(i, 1)) {
+                absents.append("- ").append(model.getValueAt(i, 0)).append("\n");
+            }
+        }
+        javax.swing.JOptionPane.showMessageDialog(view, absents.toString());
+    }
+}

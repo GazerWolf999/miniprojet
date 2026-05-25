@@ -1,0 +1,148 @@
+package controller;
+
+import miniprojet.AbsenceView;
+import modeler.Matiere;
+import modeler.MatiereDAO;
+
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.util.List;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.util.List;
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+
+
+public class AbsenceController {
+
+    private AbsenceView view;
+    private MatiereDAO dao;
+
+    public AbsenceController(AbsenceView view) {
+        this.view = view;
+        this.dao = new MatiereDAO();
+
+        // ⚡ Lier pour rafraîchissement depuis StudentController
+        StudentController.absenceController = this;
+
+        loadClasses();
+        addListeners();
+    }
+
+    // Charger des classes fictives
+    private void loadClasses() {
+        String[] classes = {"Classe A", "Classe B", "Classe C"};
+        for (String c : classes) view.comboClasse.addItem(c);
+
+        // Charger matières pour la première classe
+        if (view.comboClasse.getItemCount() > 0) {
+            view.comboClasse.setSelectedIndex(0);
+            refreshMatieres();
+            loadEtudiants((String)view.comboClasse.getSelectedItem());
+        }
+    }
+
+    // ⚡ Rafraîchir le combo des matières depuis la base
+    public void refreshMatieres() {
+        view.comboMatiere.removeAllItems();
+        List<Matiere> matieres = dao.getAllMatieres();
+        for (Matiere m : matieres) {
+            view.comboMatiere.addItem(m.getNom());
+        }
+    }
+
+    // ⚡ Charger les étudiants depuis la base selon la classe
+    public void loadEtudiants(String classe) {
+        view.table.setModel(new DefaultTableModel(
+                new Object[][]{},
+                new String[]{"Étudiant", "Absent"}
+        ) {
+            @Override
+            public Class<?> getColumnClass(int columnIndex) {
+                return columnIndex == 1 ? Boolean.class : String.class;
+            }
+        });
+
+        try {
+            String sql = "SELECT nom FROM etudiant WHERE classe = ?";
+            try (Connection conn = modeler.DatabaseConnection.getConnection();
+                 PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setString(1, classe);
+                ResultSet rs = ps.executeQuery();
+                DefaultTableModel model = (DefaultTableModel) view.table.getModel();
+                while (rs.next()) {
+                    model.addRow(new Object[]{rs.getString("nom"), false});
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            JOptionPane.showMessageDialog(view, "Erreur lors du chargement des étudiants !");
+        }
+    }
+
+    private void addListeners() {
+        view.comboClasse.addActionListener(e -> {
+            String selectedClasse = (String) view.comboClasse.getSelectedItem();
+            if (selectedClasse != null) {
+                refreshMatieres();
+                loadEtudiants(selectedClasse);
+            }
+        });
+
+        view.btnEnregistrer.addActionListener(e -> saveAbsences());
+    }
+
+    private void saveAbsences() {
+        DefaultTableModel model = (DefaultTableModel) view.table.getModel();
+        String classe = (String) view.comboClasse.getSelectedItem();
+        String matiere = (String) view.comboMatiere.getSelectedItem();
+        String date = view.txtDate.getText();
+        String heure = view.txtHeure.getText();
+
+        System.out.println("Enregistrement des absences pour " + classe + " - " + matiere);
+        System.out.println("Date: " + date + ", Heure: " + heure);
+        for (int i = 0; i < model.getRowCount(); i++) {
+            String etudiant = (String) model.getValueAt(i, 0);
+            boolean absent = (boolean) model.getValueAt(i, 1);
+            System.out.println(etudiant + " - Absent: " + absent);
+        }
+        JOptionPane.showMessageDialog(view, "Absences enregistrées (simulé) 🎉");
+    }
+ // Charger les classes depuis la base
+    private void loadClasses() {
+        view.comboClasse.removeAllItems(); // vider le combo
+
+        try {
+            String sql = "SELECT DISTINCT classe FROM etudiant"; // récupérer les classes distinctes
+            try (Connection conn = modeler.DatabaseConnection.getConnection();
+                 PreparedStatement ps = conn.prepareStatement(sql)) {
+                ResultSet rs = ps.executeQuery();
+                while (rs.next()) {
+                    view.comboClasse.addItem(rs.getString("classe"));
+                }
+            }
+
+            // Charger matières et étudiants pour la première classe si disponible
+            if (view.comboClasse.getItemCount() > 0) {
+                view.comboClasse.setSelectedIndex(0);
+                refreshMatieres();
+                loadEtudiants((String) view.comboClasse.getSelectedItem());
+            }
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            JOptionPane.showMessageDialog(view, "Erreur lors du chargement des classes !");
+        }
+    }
+
+
+    public static void main(String[] args) {
+        AbsenceView view = new AbsenceView();
+        new AbsenceController(view);
+    }
+}

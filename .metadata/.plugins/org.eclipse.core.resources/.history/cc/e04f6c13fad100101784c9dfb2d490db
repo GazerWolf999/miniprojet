@@ -1,0 +1,123 @@
+package miniprojet;
+
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+import java.awt.*;
+
+public class AbsenceView extends JFrame {
+
+    public JComboBox<String> comboClasse;
+    public JComboBox<String> comboMatiere;
+    public JFormattedTextField txtDate;
+    public JFormattedTextField txtHeure;
+    public JTable table;
+    public JButton btnEnregistrer;
+
+    public AbsenceView() {
+
+        setTitle("Gestion des Absences - Enseignant");
+        setSize(750, 650);
+        setLocationRelativeTo(null);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+
+        // --- Background global gris clair ---
+        getContentPane().setBackground(new Color(238, 242, 247));
+        setLayout(new GridBagLayout());
+
+        // --- CARD blanche au centre ---
+        JPanel card = new JPanel();
+        card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
+        card.setBackground(Color.WHITE);
+        card.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(230, 230, 230), 1),
+                BorderFactory.createEmptyBorder(30, 40, 30, 40)
+        ));
+        card.setPreferredSize(new Dimension(600, 550));
+
+        add(card);
+
+        // --- Title ---
+        JLabel title = new JLabel("Gestion des Absences - Enseignant");
+        title.setFont(new Font("Arial", Font.BOLD, 22));
+        title.setAlignmentX(Component.CENTER_ALIGNMENT);
+        title.setForeground(new Color(40, 40, 40));
+        card.add(title);
+        card.add(Box.createVerticalStrut(25));
+
+        // --- Drop lists et inputs ---
+        comboClasse = new JComboBox<>(new String[]{"Choisir une classe", "3A", "3B", "2C"});
+        styleInput(comboClasse);
+
+        comboMatiere = new JComboBox<>(new String[]{"Choisir une matière", "Math", "Physique", "Informatique"});
+        styleInput(comboMatiere);
+
+        txtDate = new JFormattedTextField("12/10/2025");
+        styleInput(txtDate);
+
+        txtHeure = new JFormattedTextField("10:00");
+        styleInput(txtHeure);
+
+        card.add(formRow("Classe :", comboClasse));
+        card.add(formRow("Matière :", comboMatiere));
+        card.add(formRow("Date :", txtDate));
+        card.add(formRow("Heure :", txtHeure));
+
+        card.add(Box.createVerticalStrut(20));
+
+        // --- Table initiale vide ---
+        String[] colonnes = {"Étudiant", "Absent"};
+        Object[][] rows = {};
+        DefaultTableModel model = new DefaultTableModel(rows, colonnes) {
+            @Override
+            public Class<?> getColumnClass(int columnIndex) {
+                return (columnIndex == 1) ? Boolean.class : String.class;
+            }
+        };
+
+        table = new JTable(model);
+        table.setRowHeight(35);
+        table.setFont(new Font("Arial", Font.PLAIN, 14));
+        table.setGridColor(new Color(230, 230, 230));
+
+        // --- Couleur du header ---
+        table.getTableHeader().setBackground(Color.WHITE);
+        table.getTableHeader().setForeground(Color.BLACK);
+        table.getTableHeader().setFont(new Font("Arial", Font.BOLD, 14));
+
+        card.add(new JScrollPane(table));
+        card.add(Box.createVerticalStrut(20));
+
+        // --- Bouton bleu ---
+        btnEnregistrer = new JButton("Enregistrer les absences");
+        btnEnregistrer.setBackground(new Color(0, 0, 255));
+        btnEnregistrer.setForeground(Color.WHITE);
+        btnEnregistrer.setFont(new Font("Arial", Font.BOLD, 15));
+        btnEnregistrer.setPreferredSize(new Dimension(300, 40));
+        btnEnregistrer.setFocusPainted(false);
+        btnEnregistrer.setAlignmentX(Component.CENTER_ALIGNMENT);
+        card.add(btnEnregistrer);
+
+        setVisible(true);
+    }
+
+    // --- Mise en forme des inputs ---
+    private void styleInput(JComponent c) {
+        c.setPreferredSize(new Dimension(250, 32));
+        c.setFont(new Font("Arial", Font.PLAIN, 14));
+    }
+
+    // --- Ligne formulaire ---
+    private JPanel formRow(String labelText, JComponent input) {
+        JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        row.setBackground(Color.WHITE);
+
+        JLabel label = new JLabel(labelText);
+        label.setPreferredSize(new Dimension(120, 25));
+        label.setFont(new Font("Arial", Font.PLAIN, 14));
+
+        row.add(label);
+        row.add(input);
+
+        return row;
+    }
+}

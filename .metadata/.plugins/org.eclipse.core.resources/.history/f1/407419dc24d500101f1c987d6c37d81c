@@ -1,0 +1,48 @@
+import modeler.AbsenceDAO;
+
+public class AbsenceController {
+
+    private AbsenceView view;
+    private MatiereDAO matiereDAO;
+    private StudentDAO studentDAO;
+    private AbsenceDAO absenceDAO; // ← Ajouter
+
+    public AbsenceController(AbsenceView view) {
+        this.view = view;
+        this.matiereDAO = new MatiereDAO();
+        this.studentDAO = new StudentDAO();
+        this.absenceDAO = new AbsenceDAO(); // ← Initialiser
+
+        loadClasses();
+        refreshMatieres();
+        addListeners();
+    }
+
+    private void saveAbsences() {
+        DefaultTableModel model = (DefaultTableModel) view.table.getModel();
+        String classe = (String) view.comboClasse.getSelectedItem();
+        String matiere = (String) view.comboMatiere.getSelectedItem();
+        String date = view.txtDate.getText();
+        String heure = view.txtHeure.getText();
+
+        boolean success = true;
+
+        for (int i = 0; i < model.getRowCount(); i++) {
+            // On récupère l'ID de l'étudiant à partir du DAO
+            String nomComplet = (String) model.getValueAt(i, 0);
+            boolean absent = (boolean) model.getValueAt(i, 1);
+
+            // Récupérer l'étudiant via son nom (ou mieux : stocker l'ID dans la table)
+            Student s = studentDAO.findByName(nomComplet);
+            if (s != null) {
+                boolean inserted = absenceDAO.addAbsence(s.getId(), classe, matiere, date, heure, absent);
+                if (!inserted) success = false;
+            }
+        }
+
+        if (success)
+            JOptionPane.showMessageDialog(view, "Absences enregistrées dans la base !");
+        else
+            JOptionPane.showMessageDialog(view, "Erreur lors de l'enregistrement des absences !");
+    }
+}

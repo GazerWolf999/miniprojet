@@ -1,0 +1,27 @@
+package miniprojet;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class DataStore {
+    public static List<String> matieres = new ArrayList<>();
+    public static List<StudentData> etudiants = new ArrayList<>();
+
+    public static class StudentData {
+        public String nom;
+        public String classe;
+
+        public StudentData(String nom, String classe) {
+            this.nom = nom;
+            this.classe = classe;
+        }
+    }
+
+    public static void addMatiere(String nom) {
+        if (!matieres.contains(nom)) matieres.add(nom);
+    }
+
+    public static void addStudent(String nom, String classe) {
+        etudiants.add(new StudentData(nom, classe));
+    }
+}

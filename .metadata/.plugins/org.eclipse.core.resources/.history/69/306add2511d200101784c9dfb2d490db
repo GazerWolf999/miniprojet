@@ -1,0 +1,98 @@
+package controller;
+
+import miniprojet.AbsenceView;
+import modeler.Matiere;
+import modeler.MatiereDAO;
+
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+import java.util.List;
+
+public class AbsenceController {
+
+    private AbsenceView view;
+    private MatiereDAO dao;
+
+    public AbsenceController(AbsenceView view) {
+        this.view = view;
+        this.dao = new MatiereDAO();
+
+        MatiereController.absenceController = this; // ⚡ Lier pour rafraîchissement
+
+        loadClasses();
+        addListeners();
+    }
+
+    // Charger des classes fictives
+    private void loadClasses() {
+        String[] classes = {"Classe A", "Classe B", "Classe C"};
+        for (String c : classes) view.comboClasse.addItem(c);
+
+        // Charger matières pour la première classe
+        if (view.comboClasse.getItemCount() > 0) {
+            view.comboClasse.setSelectedIndex(0);
+            refreshMatieres();
+            loadEtudiants((String)view.comboClasse.getSelectedItem());
+        }
+    }
+
+    // ⚡ Nouvelle méthode pour rafraîchir le combo des matières depuis la base
+    public void refreshMatieres() {
+        view.comboMatiere.removeAllItems();
+        List<Matiere> matieres = dao.getAllMatieres();
+        for (Matiere m : matieres) {
+            view.comboMatiere.addItem(m.getNom());
+        }
+    }
+
+    // Charger des étudiants fictifs dans le tableau
+    private void loadEtudiants(String classe) {
+        view.table.setModel(new DefaultTableModel(
+                new Object[][]{
+                        {"Mehdi Meddeb", false},
+                        {"Ali Ben Salah", false},
+                        {"Sara Trabelsi", false}
+                },
+                new String[]{"Étudiant", "Absent"}
+        ) {
+            @Override
+            public Class<?> getColumnClass(int columnIndex) {
+                return columnIndex == 1 ? Boolean.class : String.class;
+            }
+        });
+    }
+
+    private void addListeners() {
+        view.comboClasse.addActionListener(e -> {
+            String selectedClasse = (String) view.comboClasse.getSelectedItem();
+            if (selectedClasse != null) {
+                refreshMatieres();
+                loadEtudiants(selectedClasse);
+            }
+        });
+
+        view.btnEnregistrer.addActionListener(e -> saveAbsences());
+    }
+
+    private void saveAbsences() {
+        DefaultTableModel model = (DefaultTableModel) view.table.getModel();
+        String classe = (String) view.comboClasse.getSelectedItem();
+        String matiere = (String) view.comboMatiere.getSelectedItem();
+        String date = view.txtDate.getText();
+        String heure = view.txtHeure.getText();
+
+        System.out.println("Enregistrement des absences pour " + classe + " - " + matiere);
+        System.out.println("Date: " + date + ", Heure: " + heure);
+        for (int i = 0; i < model.getRowCount(); i++) {
+            String etudiant = (String) model.getValueAt(i, 0);
+            boolean absent = (boolean) model.getValueAt(i, 1);
+            System.out.println(etudiant + " - Absent: " + absent);
+        }
+        JOptionPane.showMessageDialog(view, "Absences enregistrées (simulé) 🎉");
+    }
+
+    public static void main(String[] args) {
+        AbsenceView view = new AbsenceView();
+        new AbsenceController(view);
+    }
+}

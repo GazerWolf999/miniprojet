@@ -1,0 +1,33 @@
+package miniprojet;
+
+import java.util.*;
+
+public class DataStore {
+
+    // Matières disponibles
+    public static List<String> matieres = new ArrayList<>();
+
+    // Étudiants par classe : clé = nom de la classe, valeur = liste d'étudiants
+    public static Map<String, List<String>> etudiantsParClasse = new HashMap<>();
+
+    // Ajouter une matière
+    public static void addMatiere(String matiere) {
+        if (!matieres.contains(matiere)) {
+            matieres.add(matiere);
+        }
+    }
+
+    // Ajouter un étudiant à une classe
+    public static void addEtudiant(String classe, String etudiant) {
+        etudiantsParClasse.putIfAbsent(classe, new ArrayList<>());
+        List<String> liste = etudiantsParClasse.get(classe);
+        if (!liste.contains(etudiant)) {
+            liste.add(etudiant);
+        }
+    }
+
+    // Obtenir étudiants par classe
+    public static List<String> getEtudiants(String classe) {
+        return etudiantsParClasse.getOrDefault(classe, new ArrayList<>());
+    }
+}

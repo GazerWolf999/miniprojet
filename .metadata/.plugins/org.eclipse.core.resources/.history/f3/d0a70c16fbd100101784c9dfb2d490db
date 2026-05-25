@@ -1,0 +1,94 @@
+package controller;
+
+import miniprojet.MatiereView;
+import miniprojet.DataStore;
+import modeler.Matiere;
+import modeler.MatiereDAO;
+
+import javax.swing.*;
+import java.util.List;
+
+public class MatiereController {
+
+    private MatiereView view;
+    private MatiereDAO dao;
+
+    public MatiereController(MatiereView view) {
+        this.view = view;
+        this.dao = new MatiereDAO();
+
+        chargerTable();
+
+        view.btnAjouter.addActionListener(e -> ajouterMatiere());
+        view.btnModifier.addActionListener(e -> modifierMatiere());
+        view.btnSupprimer.addActionListener(e -> supprimerMatiere());
+        view.btnRechercher.addActionListener(e -> rechercherMatiere());
+
+        view.table.getSelectionModel().addListSelectionListener(e -> remplirChamps());
+    }
+
+    private void chargerTable() {
+        view.model.setRowCount(0);
+        List<Matiere> matieres = dao.getAllMatieres();
+        for (Matiere m : matieres) {
+            view.model.addRow(new Object[]{
+                    m.getId(),
+                    m.getNom(),
+                    m.getSpecialite(),
+                    m.getCoefficient(),
+                    m.getHeures(),
+                    m.getAbsences(),
+                    m.getEnseignant()
+            });
+            // Ajouter dans DataStore pour AbsenceView
+            DataStore.addMatiere(m.getNom());
+        }
+        // Si AbsenceView ouverte, recharger combo
+        if (AbsenceController.currentInstance != null) {
+            AbsenceController.currentInstance.loadCombos();
+        }
+    }
+
+    private void ajouterMatiere() {
+        try {
+            Matiere m = new Matiere(
+                    Integer.parseInt(view.txtId.getText()),
+                    view.txtNom.getText(),
+                    view.comboSpecialite.getSelectedItem().toString(),
+                    Integer.parseInt(view.txtCoeff.getText()),
+                    Integer.parseInt(view.txtHeures.getText()),
+                    Integer.parseInt(view.txtAbsences.getText()),
+                    view.comboEnseignant.getSelectedItem().toString()
+            );
+
+            if (dao.ajouterMatiere(m)) {
+                DataStore.addMatiere(m.getNom());
+                if (AbsenceController.currentInstance != null) {
+                    AbsenceController.currentInstance.loadCombos();
+                }
+                chargerTable();
+                JOptionPane.showMessageDialog(view, "Matière ajoutée avec succès 🎉");
+            } else {
+                JOptionPane.showMessageDialog(view, "Erreur lors de l'ajout !");
+            }
+
+        } catch (NumberFormatException e) {
+            JOptionPane.showMessageDialog(view, "Vérifiez les champs numériques !");
+        }
+    }
+
+    // ... modifier, supprimer, rechercher (inchangés) ...
+
+    private void remplirChamps() {
+        int row = view.table.getSelectedRow();
+        if (row != -1) {
+            view.txtId.setText(view.model.getValueAt(row, 0).toString());
+            view.txtNom.setText(view.model.getValueAt(row, 1).toString());
+            view.comboSpecialite.setSelectedItem(view.model.getValueAt(row, 2));
+            view.txtCoeff.setText(view.model.getValueAt(row, 3).toString());
+            view.txtHeures.setText(view.model.getValueAt(row, 4).toString());
+            view.txtAbsences.setText(view.model.getValueAt(row, 5).toString());
+            view.comboEnseignant.setSelectedItem(view.model.getValueAt(row, 6));
+        }
+    }
+}
